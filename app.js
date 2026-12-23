@@ -8,6 +8,7 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp
 const getSaved = () => { try { return JSON.parse(localStorage.getItem('xuvora-favorites') || '[]'); } catch { return []; } };
 let saved = getSaved(), catalog, items, tab = 'popular', slide = 0, limit = 12, category = 'All', sort = '', rank = 0, ticker, player, touchX;
 let activeEpisodes = new Map(), detailSequence = 0, searchSequence = 0, searchTimer;
+const synopsis = item => item.description?.trim().replace(/^"|"$/g,'').replace(/\n{3,}/g,'\n\n').replace('the女主','she');
 const number = n => n >= 1000 ? `${+(n / 1000).toFixed(1)}K` : n || '';
 const categoryOf = item => item.category?.[0] || 'Drama';
 const cover = (item, className = '', eager = false) => `<img class="${className}" src="${escape(item.image_url)}" alt="${escape(item.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
@@ -20,20 +21,34 @@ function section(title, ids, index) { return `<section class="content-section"><
 function hero() {
   const ids = catalog.hero, item = items.get(ids[slide]);
   if (!item) return '';
-  return `<section class="home-hero" aria-label="Featured dramas" aria-roledescription="carousel"><div class="hero-topline"><span><i></i>THE XUVORA SPOTLIGHT</span><span>ONE STORY. A THOUSAND FEELINGS.</span></div><article class="home-hero__card">${cover(item, 'home-hero__cover', true)}<div class="home-hero__shade"></div><button class="hero-open" data-drama="${item.id}" aria-label="View ${escape(item.name)}"></button><span class="hero-watermark">XUVORA SELECT</span><div class="home-hero__cinema-content"><span class="home-hero__cinema-category">${escape(categoryOf(item))} <span aria-hidden="true">·</span> ${item.episode_total} EPISODES</span><h2 class="home-hero__title">${escape(item.name)}</h2><p class="hero-description">${escape(item.description?.trim().replace(/^"|"$/g,''))}</p><button class="home-hero__cinema-play" data-drama="${item.id}">${icon('play')}Watch now</button></div></article><div class="home-hero__cinema-pagination"><button class="home-hero__cinema-arrow" data-slide="-1" aria-label="Previous drama">${icon('left')}</button><span class="home-hero__cinema-count"><span>${String(slide + 1).padStart(2,'0')}</span><span class="home-hero__cinema-total">/ ${String(ids.length).padStart(2,'0')}</span></span><button class="home-hero__cinema-arrow" data-slide="1" aria-label="Next drama">${icon('right')}</button></div></section>`;
+  return `<section class="home-hero" aria-label="Featured dramas" aria-roledescription="carousel">
+    <article class="home-hero__card">${cover(item, 'home-hero__cover', true)}<div class="home-hero__shade"></div>
+      <button class="hero-open" data-drama="${item.id}" aria-label="View ${escape(item.name)}"></button>
+      <span class="hero-watermark">XUVORA SELECT</span>
+      <div class="home-hero__cinema-content">
+        <span class="home-hero__cinema-category">${escape(categoryOf(item))} · ${item.episode_total} EPISODES</span>
+        <h1 class="home-hero__title">${escape(item.name)}</h1><p class="hero-description">${escape(synopsis(item))}</p>
+        <button class="home-hero__cinema-play" data-drama="${item.id}" data-preview>${item.video_url ? icon('play')+'Preview' : 'View details'}</button>
+      </div>
+    </article>
+    <div class="home-hero__cinema-pagination"><button class="home-hero__cinema-arrow" data-slide="-1" aria-label="Previous drama">${icon('left')}</button><span class="home-hero__cinema-count">${slide+1}<span class="home-hero__cinema-total">/ ${ids.length}</span></span><button class="home-hero__cinema-arrow" data-slide="1" aria-label="Next drama">${icon('right')}</button></div>
+  </section>`;
 }
 function render() {
   clearInterval(ticker);
   document.querySelectorAll('[data-tab]').forEach(button => { const active = button.dataset.tab === tab; button.classList.toggle('active',active);if(button.getAttribute('role')==='tab')button.setAttribute('aria-selected',String(active));else button.setAttribute('aria-current',active?'page':'false'); });
   if (tab === 'popular') {
-    const ids = catalog.new.slice(0,limit);
-    content.innerHTML = `<div class="home-intro"><div><p class="intro-kicker">PRESS PAUSE ON THE EVERYDAY</p><h1>Your next <em>can't-stop story.</em></h1></div><p>Big feelings. Unexpected turns.<br>A new world, just a play away.</p></div>` + hero() + catalog.sections.map((s,index) => section(s.title,s.ids,index)).join('') + `<section class="content-section"><h2 class="section-head"><span class="section-heading-group"><span class="section-number">${String(catalog.sections.length+1).padStart(2,'0')}</span><span class="section-title">Stay for one more</span></span><span class="section-meta">FIND YOUR NEXT ${icon('arrow')}</span></h2><div class="discover-grid">${ids.map(id => poster(id,true)).join('')}</div></section>` + moreButton(ids.length,catalog.new.length);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ticker = setInterval(() => { if (!dialog.open && !document.hidden && scrollY < 400) changeSlide(1); },3500);
+    const featured = new Set([...catalog.hero,...catalog.sections.flatMap(s=>s.ids)]);
+    const previews = catalog.new.filter(id=>!featured.has(id) && items.get(id)?.video_url);
+    content.innerHTML = hero() + catalog.sections.map((s,index) => section(s.title,s.ids,index)).join('') +
+      (previews.length ? `<section class="content-section"><h2 class="section-title">Watch a preview</h2><div class="discover-grid">${previews.slice(0,limit).map(id=>poster(id,true)).join('')}</div></section>` + moreButton(limit,previews.length) : '');
+    if (!content.innerHTML) content.innerHTML = items.size ? grid(catalog.new) : '<div class="empty">No dramas are available right now.</div>';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ticker = setInterval(() => { if (!dialog.open && !document.hidden && scrollY < 400 && !content.querySelector('.home-hero:focus-within')) changeSlide(1); },7000);
   } else if (tab === 'new') content.innerHTML = `<section class="grid-panel"><h1 class="browse-heading">Fresh stories, first.</h1><p class="browse-subtitle">Meet the newest arrivals in your next-story rotation.</p>${grid(catalog.new.slice(0,limit))}</section>` + moreButton(limit,catalog.new.length);
   else if (tab === 'ranking') renderRanking();
   else renderCategories();
 }
-function moreButton(count,total) { return count < total ? '<button class="popular-more-button" data-more>Explore more stories <span aria-hidden="true">↓</span></button>' : '<div class="empty" style="padding:1rem">No more content</div>'; }
+function moreButton(count,total) { return count < total ? '<button class="popular-more-button" data-more>Explore more stories <span aria-hidden="true">↓</span></button>' : ''; }
 function changeSlide(delta) { if(!catalog.hero.length)return; slide = (slide + delta + catalog.hero.length) % catalog.hero.length; const current = content.querySelector('.home-hero'); if (current) current.outerHTML = hero(); }
 function renderRanking() {
   const list = [...items.values()].sort((a,b) => rank === 2 ? b.id-a.id : rank === 1 ? b.search_click_total-a.search_click_total : b.watch_total-a.watch_total).slice(0,20);
@@ -47,39 +62,63 @@ function renderCategories() {
 }
 function openSheet(title,body) {
   stopPlayer();
-  sheet.innerHTML = `<div class="sheet-inner"><div class="sheet-head"><h2>${escape(title)}</h2><button class="close-button" data-close aria-label="Close">×</button></div>${body}</div>`;
+  sheet.innerHTML = `<div class="sheet-inner"><div class="sheet-head"><h2 id="sheet-title">${escape(title)}</h2><button class="close-button" data-close aria-label="Close">×</button></div>${body}</div>`;
+  dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
 }
 function stopPlayer() { if (player) { player.destroy(); player = null; } const video = sheet.querySelector('video'); if (video) { video.pause(); video.removeAttribute('src'); video.load(); } }
-async function detail(id) {
+async function detail(id, preview) {
   const sequence = ++detailSequence;
   openSheet('Drama Details','<p>Loading drama…</p>');
   try {
-    const [item, episodes] = await Promise.all([apiRequest(`/dramas/${id}`), apiRequest(`/dramas/${id}/episodes`)]);
+    const item = items.get(Number(id));
+    const episodes = catalog.spotlight ? [{episode_number:1,video_url:item.video_url}] : await apiRequest(`/dramas/${id}/episodes`);
     if (sequence !== detailSequence || !dialog.open) return;
-    items.set(item.id,item); activeEpisodes = new Map(episodes.map(episode=>[episode.episode_number,episode]));
-    openSheet('Drama Details',`<div class="detail-heading">${cover(item,'detail-cover',true)}<div><h3>${escape(item.name)}</h3><p>${escape(categoryOf(item))}</p><p>${item.episode_total} Episodes · ${number(item.watch_total) || '0'} views</p></div></div><div id="video-wrap"></div><div class="detail-actions"><button class="accent-button" data-play="${item.id}" ${episodes.length?'':'disabled'}>▶ Play Now</button><button class="secondary-button" data-save="${item.id}" aria-pressed="${saved.includes(item.id)}">${saved.includes(item.id)?'✓ In My List':'+ My List'}</button></div><p class="detail-description">${escape(item.description?.trim().replace(/^"|"$/g,''))}</p><h3 style="font-size:.875rem;margin:1rem 0">Episodes</h3>${episodes.length?'':'<p>No episodes are available yet.</p>'}<div class="episodes">${Array.from({length:item.episode_total},(_,i)=>`<button data-episode="${i+1}" data-id="${item.id}" ${activeEpisodes.has(i+1)?'':'disabled'}>${i+1}</button>`).join('')}</div>`);
-  } catch (error) { if(sequence===detailSequence && dialog.open) openSheet('Drama Details',`<p>${escape(error.message)}</p>`); }
+    activeEpisodes = new Map(episodes.filter(e=>e.video_url).map(e=>[e.episode_number,e]));
+    const related = [...items.values()].filter(other=>other.id!==item.id && other.video_url && other.category?.some(c=>item.category?.includes(c))).slice(0,3);
+    openSheet('Drama Details',`<div class="detail-heading">${cover(item,'detail-cover',true)}<div><h3>${escape(item.name)}</h3><p>${escape(item.category.join(' · '))}</p><p>${item.episode_total} episodes · ${number(item.watch_total) || '0'} views</p></div></div>
+      <div id="video-wrap"></div><div class="detail-actions">
+        ${activeEpisodes.size ? `<button class="accent-button" data-play="${item.id}">▶ Preview Ep. ${Math.min(...activeEpisodes.keys())}</button>` : '<p>Synopsis only</p>'}
+        <button class="secondary-button" data-save="${item.id}" aria-pressed="${saved.includes(item.id)}">${saved.includes(item.id)?'✓ In My List':'+ My List'}</button>
+      </div>
+      ${activeEpisodes.size>1 ? `<h3>Available episodes</h3><div class="episodes">${[...activeEpisodes.keys()].map(n=>`<button data-episode="${n}" data-id="${item.id}">${n}</button>`).join('')}</div>` : ''}
+      <p class="detail-description">${escape(synopsis(item))}</p>
+      ${related.length ? `<section class="more-like"><h3>More like this</h3>${grid(related.map(i=>i.id))}</section>` : ''}`);
+    if (preview && activeEpisodes.size) play(id);
+  } catch { if(sequence===detailSequence && dialog.open) openSheet('Drama Details',`<p>Couldn’t load this drama.</p><button class="accent-button" data-drama="${id}">Try again</button>`); }
 }
 async function play(id,episode = Math.min(...activeEpisodes.keys())) {
   const item = items.get(Number(id));
   const currentEpisode=activeEpisodes.get(episode);
   if (!currentEpisode) { toast('This episode is not available yet.'); return; }
   const wrap = sheet.querySelector('#video-wrap');
-  if (!currentEpisode.video_url) { wrap.innerHTML = '<p class="player-message">This drama has no public preview. Full episodes require your own video service.</p>'; return; }
-  try { const history=JSON.parse(localStorage.getItem('xuvora-history')||'[]');localStorage.setItem('xuvora-history',JSON.stringify([item.id,...history.filter(x=>x!==item.id)])); } catch {}
   stopPlayer();
   wrap.innerHTML = `<video class="player" controls playsinline poster="${escape(item.image_url)}" aria-label="${escape(item.name)} episode ${episode}"></video><p class="player-message" id="video-status">Loading episode ${episode}…</p>`;
   const video = wrap.querySelector('video'), status = wrap.querySelector('#video-status');
-  video.addEventListener('playing',() => {status.textContent=`Episode ${episode}`;});
-  const failed = () => { status.textContent = 'Preview is currently unavailable. Please try again later.'; };
+  const action = sheet.querySelector('[data-play]');
+  action.dataset.episode = episode;
+  action.textContent = `Restart Ep. ${episode}`;
+  dialog.scrollTop = wrap.offsetTop - sheet.querySelector('.sheet-head').offsetHeight;
+  video.addEventListener('playing',() => {
+    status.textContent=`Episode ${episode} · ${item.name}`;
+    try { const history=JSON.parse(localStorage.getItem('xuvora-history')||'[]');localStorage.setItem('xuvora-history',JSON.stringify([item.id,...history.filter(x=>x!==item.id)])); } catch {}
+  },{once:true});
+  const failed = () => {
+    status.textContent = 'Couldn’t load the preview. Check your connection and try again.';
+    if (video.isConnected) action.textContent = `Retry Ep. ${episode}`;
+  };
+  const start = () => video.play().catch(error=>{
+    if (error.name==='NotAllowedError') status.textContent='Press play to start this episode.';
+    else if (error.name!=='AbortError') failed();
+  });
   video.addEventListener('error',failed);
-  if (!/\.m3u8(?:\?|$)/i.test(currentEpisode.video_url) || video.canPlayType('application/vnd.apple.mpegurl')) { video.src = currentEpisode.video_url; video.play().catch(()=>{status.textContent='Press play to start this episode.';}); }
+  if (!/\.m3u8(?:\?|$)/i.test(currentEpisode.video_url) || video.canPlayType('application/vnd.apple.mpegurl')) { video.src = currentEpisode.video_url; start(); }
   else {
     try {
       if (!window.Hls) await new Promise((resolve,reject) => {const script=document.createElement('script');script.src='assets/hls.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});
+      if (!dialog.open || !video.isConnected) return;
       if (!window.Hls.isSupported()) { failed(); return; }
-      player = new window.Hls(); player.loadSource(currentEpisode.video_url); player.attachMedia(video); player.on(window.Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{status.textContent='Press play to start this episode.';}));player.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
+      player = new window.Hls(); player.loadSource(currentEpisode.video_url); player.attachMedia(video); player.on(window.Hls.Events.MANIFEST_PARSED,start);player.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});
     } catch { failed(); }
   }
 }
@@ -94,23 +133,49 @@ async function searchResults(query) {
   if(!q){results.innerHTML='<p>Find your next favorite drama.</p>';return;}
   results.innerHTML='<p>Searching…</p>';
   try {
-    const page=await apiRequest(`/dramas?query=${encodeURIComponent(q)}&size=50`);
+    const page=catalog?.spotlight ? {list:catalog.items.filter(item=>[item.name,...item.category,item.description].join(' ').toLowerCase().includes(q.toLowerCase()))} : await apiRequest(`/dramas?query=${encodeURIComponent(q)}&size=50`);
     if(sequence!==searchSequence || !sheet.querySelector('#search-results')) return;
     page.list.forEach(item=>items.set(item.id,item));
     sheet.querySelector('#search-results').innerHTML=page.list.length ? page.list.map(item=>`<button class="search-result" data-drama="${item.id}">${cover(item)}<span><strong>${escape(item.name)}</strong><small>${escape(categoryOf(item))} · ${item.episode_total} Episodes</small></span></button>`).join('') : '<div class="empty"><h2>No dramas found</h2>Try another title or category.</div>';
-  } catch(error) { if(sequence===searchSequence && sheet.querySelector('#search-results')) sheet.querySelector('#search-results').innerHTML=`<p>${escape(error.message)}</p>`; }
+  } catch { if(sequence===searchSequence) results.innerHTML='<p>Search is unavailable. Try again in a moment.</p>'; }
 }
 let toastTimer;
 function toast(message) { const element=document.querySelector('#toast');element.textContent=message;element.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>element.classList.remove('visible'),2800); }
-function profile() { openSheet('My Profile',`<div class="vip-card"><h3>Xuvora</h3><p>Your favorite stories, all in one place.</p></div><div class="profile-menu"><button data-my-list>My List <span style="float:right;color:#b19f8f">${saved.length}</span></button><button data-local-history>Watch History</button><button data-membership>VIP Membership</button><button data-info="Contact Information">Help & Feedback</button></div>`); }
+const products = [
+  {name:'100 Coins', price:'USD 0.99'},
+  {name:'Xuvora Plus · 1 week', price:'USD 4.99'}
+];
+function store() {
+  openSheet('Coins & Plus',`<p class="demo-notice">Checkout demo</p>
+    <p>Choose a sample product to try checkout with a test card. You won’t be charged or receive coins or a pass.</p>
+    ${products.map(({name,price},i)=>`<button class="product" data-product="${i}">${name}<strong>${price}</strong></button>`).join('')}
+    <nav class="footer-links"><a href="/legal.html#terms">Terms of use</a><a href="/legal.html#refunds">Refunds</a></nav>`);
+}
+function profile() {
+  openSheet('My Profile',`<p>Your list and watch history are saved in this browser.</p>
+    <div class="profile-menu"><button data-my-list>My List (${saved.length})</button><button data-local-history>Watch History</button>
+    <button data-membership>Coins & Plus · Demo</button><button data-install>Install Xuvora web app</button></div>
+    ${document.querySelector('.home-footer .footer-links').outerHTML}`);
+}
+let installPrompt;
+addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;});
+function install() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    installPrompt = null;
+    return;
+  }
+  openSheet('Install Xuvora',`<p>Add the Xuvora web app to your home screen to return to your favorite dramas.</p>
+    <h3>iPhone or iPad</h3><p>Open in Safari, tap Share, then choose Add to Home Screen.</p>
+    <h3>Android</h3><p>Open in Chrome, tap the menu, then choose Install app or Add to Home screen.</p>`);
+}
 document.addEventListener('click',event=>{
   const button=event.target.closest('button,[data-drama]'); if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
-  else if (button.dataset.tab) {tab=button.dataset.tab;limit=12;render();window.scrollTo(0,0);}
+  else if (button.dataset.tab) {tab=button.dataset.tab;limit=12;if(catalog)render();window.scrollTo(0,0);}
   else if (button.dataset.slide) changeSlide(Number(button.dataset.slide));
-  else if (button.dataset.drama) detail(button.dataset.drama);
-  else if (button.dataset.play) play(button.dataset.play);
-  else if (button.dataset.episode) play(button.dataset.id,Number(button.dataset.episode));
+  else if (button.dataset.drama) detail(button.dataset.drama,button.hasAttribute('data-preview'));
+  else if (button.dataset.play || button.dataset.episode) play(button.dataset.play || button.dataset.id,Number(button.dataset.episode) || undefined);
   else if (button.dataset.save) {const id=Number(button.dataset.save);saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];try{localStorage.setItem('xuvora-favorites',JSON.stringify(saved));}catch{toast('Unable to save on this browser.');}button.textContent=saved.includes(id)?'✓ In My List':'+ My List';button.setAttribute('aria-pressed',String(saved.includes(id)));}
   else if (button.hasAttribute('data-more')) {const y=scrollY;limit+=12;render();window.scrollTo(0,y);}
   else if (button.hasAttribute('data-rank')) {rank=Number(button.dataset.rank);renderRanking();}
@@ -118,14 +183,22 @@ document.addEventListener('click',event=>{
   else if (button.hasAttribute('data-sort')) {sort=button.dataset.sort;renderCategories();}
   else if (button.hasAttribute('data-all-categories')) openSheet('Categories',`<div class="search-chips">${['All',...new Set([...items.values()].flatMap(i=>i.category||[]))].map(c=>`<button data-category="${escape(c)}">${escape(c)}</button>`).join('')}</div>`);
   else if (button.dataset.query) {sheet.querySelector('#search-input').value=button.dataset.query;searchResults(button.dataset.query);}
-  else if (button.hasAttribute('data-my-list')) openSheet('My List',saved.length?grid(saved):'<div class="empty"><h2>Your list is empty</h2>Save a drama to find it here.</div>');
-  else if (button.hasAttribute('data-local-history')) {let history=[];try{history=JSON.parse(localStorage.getItem('xuvora-history')||'[]');}catch{}openSheet('Watch History',history.length?grid(history):'<div class="empty"><h2>No watch history yet</h2>Start a public preview from Drama Details.</div>');}
-  else if (button.id==='vip'||button.hasAttribute('data-membership')) openSheet('VIP Membership','<div class="vip-card"><h3>Unlimited stories.</h3><p>Enjoy captivating dramas in HD.</p><ul class="info-list"><li>Unlimited viewing</li><li>Ad-free experience</li><li>HD video quality</li></ul></div><p class="account-note">Membership purchases are not connected in this preview.</p>');
+  else if (button.hasAttribute('data-my-list') || button.hasAttribute('data-local-history')) {
+    const favorites = button.hasAttribute('data-my-list');
+    let ids = saved;
+    if (!favorites) {
+      try { ids = JSON.parse(localStorage.getItem('xuvora-history')||'[]'); } catch { ids=[]; }
+    }
+    const visible = ids.filter(id=>items?.has(id));
+    const notice = visible.length < ids.length ? '<p>Some titles are unavailable in the current collection.</p>' : '';
+    openSheet(favorites?'My List':'Watch History',ids.length ? notice+grid(visible) : `<div class="empty">${favorites?'Save a drama to find it here.':'Play a preview to start your watch history.'}</div>`);
+  }
+  else if (button.id==='vip'||button.hasAttribute('data-membership')) store();
+  else if (button.hasAttribute('data-product')) window.openRechargeDemo(products[button.dataset.product]);
   else if (button.id==='search-open') search();
   else if (button.id==='profile'||button.hasAttribute('data-profile')) profile();
-  else if (button.id==='install') openSheet('Install App','<p>Keep Xuvora close at hand.</p><ol class="info-list"><li>Open this page in Safari or Chrome.</li><li>Open the Share or browser menu.</li><li>Choose “Add to Home Screen”.</li></ol>');
+  else if (button.id==='install'||button.hasAttribute('data-install')) install();
   else if (button.id==='back-top') window.scrollTo({top:0,behavior:'smooth'});
-  else if (button.dataset.info) openSheet(button.dataset.info,button.dataset.info==='Contact Information'?'<p>Xuvora · 叙屿短剧</p><p>Contact information will be available soon.</p>':'<p>This is a frontend recreation. Account, payment and legal service content must be configured before launch.</p>');
 });
 document.addEventListener('input',event=>{if(event.target.id==='search-input'){clearTimeout(searchTimer);searchSequence++;const value=event.target.value;searchTimer=setTimeout(()=>searchResults(value),250);}});
 dialog.addEventListener('close',()=>{detailSequence++;searchSequence++;stopPlayer();});
@@ -134,14 +207,22 @@ content.addEventListener('touchstart',event=>{if(event.target.closest('.home-her
 content.addEventListener('touchend',event=>{if(touchX!=null){const delta=event.changedTouches[0].clientX-touchX;if(Math.abs(delta)>45)changeSlide(delta>0?-1:1);touchX=null;}},{passive:true});
 addEventListener('scroll',()=>{document.querySelector('#back-top').hidden=scrollY<450;},{passive:true});
 async function refreshCatalog() {
-  catalog=await apiRequest('/catalog');
+  try {
+    const live = await apiRequest('/catalog');
+    if (!Array.isArray(live.items)) throw new Error('Invalid catalog');
+    catalog = live;
+  } catch {
+    if (catalog) return;
+    const response = await fetch('spotlight/catalog.json');
+    catalog = {...await response.json(), spotlight:true};
+  }
   items=new Map(catalog.items.map(item=>[item.id,item]));
   if(slide>=catalog.hero.length) slide=0;
   render();
-  document.querySelector('.search-placeholder').textContent='Find your next obsession';
+  document.querySelector('.search-placeholder').textContent='Search';
 }
 try { await refreshCatalog(); }
-catch (error) {content.innerHTML=`<div class="empty"><h2>Unable to load dramas</h2><p>${escape(error.message)}</p><button class="accent-button" onclick="location.reload()">Retry</button></div>`;}
+catch {content.innerHTML=`<div class="empty"><h2>Unable to load dramas</h2><p>Check your connection and try again.</p><button class="accent-button" onclick="location.reload()">Retry</button></div>`;}
 // Returning to H5 after content management reloads the database-backed catalog.
 addEventListener('pageshow',event=>{if(event.persisted)refreshCatalog().catch(()=>{});});
 let lastCatalogRefresh=Date.now();

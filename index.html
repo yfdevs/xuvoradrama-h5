@@ -7,7 +7,11 @@
   <meta name="description" content="A little escape. A bigger story. Discover your next favorite short drama on Xuvora.">
   <title>Xuvora — Stories worth staying for</title>
   <link rel="icon" href="assets/xuvora-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="recharge-demo.css">
+  <script src="recharge-demo.js" defer></script>
   <script src="app.js" type="module"></script>
 </head>
 <body>
@@ -20,7 +24,7 @@
       <div class="header-main">
         <button class="search-entry" id="search-open" aria-label="Search dramas"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="search-placeholder">Find your next obsession</span><span class="search-shortcut">SEARCH</span></button>
         <button class="header-action" id="install" aria-label="Install Xuvora"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/></svg><span>Get the app</span></button>
-        <button class="header-action membership" id="vip" aria-label="VIP membership"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg><span>Xuvora Plus</span></button>
+        <button class="header-action membership" id="vip" aria-label="Coins and weekly pass demo">Coins &amp; Plus</button>
       </div>
       <nav class="primary-tabs" aria-label="Drama categories"><div class="primary-tab-row" role="tablist">
         <button class="primary-tab active" role="tab" aria-selected="true" data-tab="popular"><span class="tab-dot" aria-hidden="true"></span>For you<i class="tab-indicator"></i></button>
@@ -30,10 +34,21 @@
       </div></nav>
     </header>
     <main id="content" class="content-main" aria-live="polite"><div class="initial-loading">Finding your next story…</div></main>
-    <footer class="home-footer"><div class="footer-brand">Xuvora<small>A LITTLE ESCAPE. A BIGGER STORY.</small></div><div class="footer-links"><button data-info="Acceptable Use Policy">Terms of use</button><button data-info="Data Privacy Policy">Privacy</button><button data-info="Refund Conditions">Refunds</button><button data-info="Contact Information">Contact us</button></div><p class="copyright">© 2026 Xuvora · 叙屿短剧. All rights reserved.</p></footer>
+    <footer class="home-footer">
+      <div class="footer-brand">Xuvora<small>A LITTLE ESCAPE. A BIGGER STORY.</small></div>
+      <nav class="footer-links" aria-label="Help and policies">
+        <a href="/legal.html#agreement">User agreement</a>
+        <a href="/legal.html#privacy">Privacy policy</a>
+        <a href="/legal.html#terms">Terms of use</a>
+        <a href="/legal.html#regions">Regional legal notice</a>
+        <a href="/legal.html#refunds">Refunds</a>
+        <a href="/legal.html#contact">Contact us</a>
+      </nav>
+      <p class="copyright">© 2026 Xuvora · 叙屿短剧. All rights reserved.</p>
+    </footer>
   </div>
   <nav class="mobile-nav" aria-label="Main navigation"><button class="active" data-tab="popular" aria-current="page"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg><span>Discover</span></button><button data-tab="categories"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Browse</span></button><button data-my-list><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4Z"/></svg><span>My list</span></button><button data-profile><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>Profile</span></button></nav>
-  <dialog id="sheet" aria-label="Drama information"><div id="sheet-content"></div></dialog>
+  <dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-content"></div></dialog>
   <button id="back-top" aria-label="Back to top" hidden>⌃</button>
   <div id="toast" role="status"></div>
 </body>
