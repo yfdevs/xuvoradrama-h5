@@ -20,5 +20,6 @@ nav a { min-height: 48px; justify-content: space-between; color: #ddd7f7; }
 nav a::after { content: '↓'; color: var(--accent); }
 h3 { font-size: 1.0625rem; margin: 24px 0 8px; }
 p { color: #c5c6d7; line-height: 1.65; }
+p span[lang] { display: inline-block; max-width: 100%; }
 p + p { margin-top: 14px; }
 p a { color: #c4b6ff; text-decoration: underline; text-underline-offset: 3px; }

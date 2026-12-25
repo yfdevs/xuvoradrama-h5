@@ -22,6 +22,10 @@ button[data-slide],.hero-open{scroll-margin-top:225px}.hero-open{position:absolu
 #install{display:flex;width:auto;padding:0 10px;gap:5px;color:#d5c5ff;background:#27223e}
 #install span{display:inline}
 .search-placeholder{color:#b2b3c9}
+.company-info{width:100%;padding:15px 16px;border:1px solid #534576;border-radius:12px;background:#201e31;color:#f4f3fc;font-size:15px;line-height:1.5}
+.company-info strong{display:flex;justify-content:space-between;align-items:center;color:#d7c9ff;font-size:17px}
+.company-info strong span{font-size:21px}
+.company-info>span:not([lang]){display:block;margin:12px 0 2px;color:#bca9fa;font-size:12px;font-weight:600}
 .footer-links a{font-size:12px;color:#c4bbdf;text-underline-offset:4px;padding:6px 0}
 #sheet .footer-links{margin-top:22px}
 #sheet .demo-notice{display:inline-block;color:#e2d5ff;background:#392d55;padding:4px 10px;border-radius:6px;font-weight:600}
